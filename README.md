@@ -1,11 +1,39 @@
 # ExposureGraph
 
-Deterministic, explainable asset and software-exposure correlation from local evidence.
+Deterministic, explainable correlation of assets and findings from local evidence.
 
-## Safety contract
-- Read-only local input processing.
-- No network discovery, cloud API calls, or automated remediation.
-- Unknown reachability and version semantics remain unknown; scores are prioritization aids, not exploitability claims.
+## Quick start
 
-## Status
-Initial implementation is being developed on a review branch. Not production-ready.
+Requires Python 3.11+.
+
+```bash
+python -m pip install .
+exposure-graph --inventory inventory.json --findings findings.json
+```
+
+Inventory:
+
+```json
+{"assets":[{"asset_id":"host-1","name":"production-api"}]}
+```
+
+Findings:
+
+```json
+{"findings":[{"finding_id":"finding-1","asset_id":"host-1","title":"Example finding","severity":"high","evidence_ref":"evidence-1"}]}
+```
+
+Only explicit `asset_id` references create graph edges. Orphan findings are not attached to guessed assets. Output is sorted deterministic JSON.
+
+## Safety and limitations
+
+Local-file processing only; no network discovery, cloud API access, remediation or inference of reachability. This MVP is an evidence-link graph, not a full attack/exposure graph. Severity labels are validated but not converted into exploitability claims. Inputs are bounded to 10 MB; duplicate keys and invalid UTF-8 are rejected.
+
+## Development
+
+```bash
+python -m pip install -e . pytest
+pytest -q
+```
+
+CI covers Python 3.11–3.13. Not production-ready.
