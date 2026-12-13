@@ -11,3 +11,22 @@ def test_duplicate_asset_ids_rejected():
 
 def test_invalid_severity_rejected():
  with pytest.raises(ValueError):correlate({"assets":[{"asset_id":"a"}]},{"findings":[{"asset_id":"a","severity":"urgent"}]})
+
+
+def test_rejects_duplicate_finding_ids():
+    graph_input = {"assets": [{"asset_id": "a"}]}
+    findings = {"findings": [{"asset_id": "a", "finding_id": "same"}, {"asset_id": "a", "finding_id": "same"}]}
+    with pytest.raises(ValueError):
+        correlate(graph_input, findings)
+
+def test_rejects_finding_id_colliding_with_asset():
+    with pytest.raises(ValueError):
+        correlate({"assets": [{"asset_id": "node"}]}, {"findings": [{"asset_id": "node", "finding_id": "node"}]})
+
+def test_reports_orphans_and_sorts_output():
+    result = correlate(
+        {"assets": [{"asset_id": "b"}, {"asset_id": "a"}]},
+        {"findings": [{"asset_id": "missing"}, {"asset_id": "a", "finding_id": "f"}]},
+    )
+    assert result["summary"]["orphan_findings"] == 1
+    assert result["nodes"] == sorted(result["nodes"], key=lambda item: (item["kind"], item["id"]))
