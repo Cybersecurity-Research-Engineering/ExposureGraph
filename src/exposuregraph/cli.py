@@ -508,7 +508,21 @@ def correlate(inventory: dict[str, Any], findings: dict[str, Any]) -> dict[str, 
             or ([edge["evidence_ref"]] if edge.get("evidence_ref") else [])
         )
     }
-    evidence_complete_edges = sum(edge.get("evidence_state") == "content_verified" for edge in edges)
+    content_verified_edges = sum(
+        edge.get("evidence_state") == "content_verified" for edge in edges
+    )
+    explicit_relationships = [edge for edge in edges if edge.get("edge_id")]
+    content_verified_relationships = sum(
+        edge.get("evidence_state") == "content_verified" for edge in explicit_relationships
+    )
+    finding_edges = [edge for edge in edges if not edge.get("edge_id")]
+    findings_missing_evidence = sum(
+        edge.get("evidence_state") in {"missing", "unresolved_external_reference"}
+        for edge in finding_edges
+    )
+    findings_with_content_verified_evidence = sum(
+        edge.get("evidence_state") == "content_verified" for edge in finding_edges
+    )
     return {
         "schema_version": "1.1",
         "mode": "offline_explicit_evidence_graph",
@@ -527,7 +541,10 @@ def correlate(inventory: dict[str, Any], findings: dict[str, Any]) -> dict[str, 
             "evidence_records": len(evidence_output),
             "evidence_referenced": len(evidence_referenced),
             "content_verified_evidence": sum(item["integrity"] == "content_verified" for item in evidence_output),
-            "relationships_with_content_verified_evidence": evidence_complete_edges,
+            "relationships_with_content_verified_evidence": content_verified_relationships,
+            "edges_with_content_verified_evidence": content_verified_edges,
+            "findings_with_content_verified_evidence": findings_with_content_verified_evidence,
+            "findings_missing_evidence": findings_missing_evidence,
             "edges_without_evidence": sum(
                 edge.get("evidence_state") in {"missing", "unresolved_external_reference"}
                 for edge in edges
