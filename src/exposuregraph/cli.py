@@ -322,7 +322,12 @@ def _evaluate_findings(
             "to": finding_id,
             "relation": "has_finding",
             "evidence_ref": evidence_ref,
-            "evidence_state": "evidence_recorded" if evidence_ref in evidence_by_id else "not_content_verified",
+            "evidence_state": (
+                evidence_by_id[evidence_ref]["integrity"]
+                if evidence_ref in evidence_by_id
+                else "unresolved_external_reference" if evidence_ref
+                else "missing"
+            ),
         })
     return edges, unlinked_findings
 
@@ -524,7 +529,8 @@ def correlate(inventory: dict[str, Any], findings: dict[str, Any]) -> dict[str, 
             "content_verified_evidence": sum(item["integrity"] == "content_verified" for item in evidence_output),
             "relationships_with_content_verified_evidence": evidence_complete_edges,
             "edges_without_evidence": sum(
-                not (edge.get("evidence_refs") or edge.get("evidence_ref")) for edge in edges
+                edge.get("evidence_state") in {"missing", "unresolved_external_reference"}
+                for edge in edges
             ),
             "orphan_findings": len(unlinked_findings),
             "highest_severity_rank": highest,
